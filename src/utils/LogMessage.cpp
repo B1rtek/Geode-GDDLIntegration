@@ -1,5 +1,12 @@
 #include "LogMessage.h"
 
+#include <utility>
+
+LogMessage& LogMessage::with(const std::string& key, std::string value) {
+    extraParams[key] = std::move(value);
+    return *this;
+}
+
 std::string LogMessage::getLogContent() const {
     return message;
 }
@@ -14,4 +21,8 @@ bool LogMessage::showToast() const {
 
 Severity LogMessage::getSeverity() const {
     return this->severity;
+}
+
+std::map<std::string, std::string> LogMessage::getExtraParams() const {
+    return this->extraParams;
 }

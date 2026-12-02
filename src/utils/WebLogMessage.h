@@ -9,7 +9,7 @@ class WebLogMessage : public LogMessage {
     int httpCode;
     web::WebResponse res;
 public:
-    WebLogMessage(const Severity severity, const std::string& message, const int httpCode, web::WebResponse  res, const bool toast = true): LogMessage(severity, message, toast), httpCode(httpCode), res(std::move(res)) {}
+    WebLogMessage(const Severity severity, const std::string& message, web::WebResponse res, const bool toast = true): LogMessage(severity, message, toast), res(std::move(res)) {}
 
     std::string getLogContent() const override;
     std::string getNotificationContent() const override;
