@@ -1,5 +1,5 @@
-# 1.3.6-beta.5
-- 2.2091 support (Windows/Linux and Android only for now)
+# 1.3.6
+- 2.2091 support (for all platforms now)
 - Fixed non-clickable settings ([thanks CatsAreCoolXD!](https://github.com/B1rtek/Geode-GDDLIntegration/issues/119))
 
 # 1.3.5
