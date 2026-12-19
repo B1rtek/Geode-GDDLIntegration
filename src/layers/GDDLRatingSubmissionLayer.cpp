@@ -251,7 +251,7 @@ void GDDLRatingSubmissionLayer::onSubmitClicked(CCObject* sender) {
                 submissionJson["secondPlayerID"] = nullptr;
                 makeSubmissionRequest();
             } else {
-                std::string requestURL = Values::userSearchEndpoint;
+                std::string requestURL = Values::getUserSearchEndpoint();
                 requestURL += "?name=" + requestedUsername + "&limit=25";
                 auto req = web::WebRequest();
                 req.header("User-Agent", Utils::getUserAgent());

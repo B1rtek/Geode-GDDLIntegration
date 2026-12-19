@@ -1,6 +1,7 @@
 #ifndef GDDLINTEGRATION_VALUES_H
 #define GDDLINTEGRATION_VALUES_H
 
+#include <ctime>
 #include <string>
 #include <vector>
 
@@ -12,11 +13,25 @@ public:
     const static inline std::string apiBase = "https://gdladder.com/api";
 #endif
 
+    static constexpr std::time_t apiV4SwitchTimestamp = 1797858000;
+
+    // TODO remove after we test the changes lmao
+    static bool isApiV4() {
+#ifdef GDDL_BETA_API
+        return true;
+#else
+        return std::time(nullptr) >= apiV4SwitchTimestamp;
+#endif
+    }
+
     // API endpoints
     const static inline std::string userMeEndpoint = std::string(apiBase) + "/user/me";
-    const static inline std::string userSearchEndpoint = std::string(apiBase) + "/user/search";
     const static inline std::string levelsEndpoint = std::string(apiBase) + "/levels";
     const static inline std::string submissionsEndpoint = std::string(apiBase) + "/submissions";
+
+    static std::string getUserSearchEndpoint() {
+        return apiBase + (isApiV4() ? "/user" : "/user/search");
+    }
 
     static std::string getLevelsEndpoint(const int levelID) {
         return apiBase + "/levels/" + std::to_string(levelID);
