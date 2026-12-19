@@ -2,18 +2,30 @@
 
 #include <cmath>
 
-GDDLRating::GDDLRating(matjson::Value levelData) {
-    this->rating = levelData.contains("Rating") && !levelData["Rating"].isNull() && levelData["Rating"].isNumber() ? levelData["Rating"].asDouble().unwrap() : -1.0f;
-    this->defaultRating = levelData.contains("DefaultRating") && !levelData["DefaultRating"].isNull() && levelData["DefaultRating"].isNumber() ? levelData["DefaultRating"].asInt().unwrap() : -1;
-    this->enjoyment = levelData.contains("Enjoyment") && !levelData["Enjoyment"].isNull() && levelData["Enjoyment"].isNumber() ? levelData["Enjoyment"].asDouble().unwrap() : -1.0f;
-    this->deviation = levelData.contains("Deviation") && !levelData["Deviation"].isNull() && levelData["Deviation"].isNumber() ? levelData["Deviation"].asDouble().unwrap() : 0.0;
-    this->ratingCount = levelData.contains("RatingCount") && !levelData["RatingCount"].isNull() && levelData["RatingCount"].isNumber() ? levelData["RatingCount"].asInt().unwrap() : 0;
-    this->enjoymentCount = levelData.contains("EnjoymentCount") && !levelData["EnjoymentCount"].isNull() && levelData["EnjoymentCount"].isNumber() ? levelData["EnjoymentCount"].asInt().unwrap() : 0;
-    this->submissionCount = levelData.contains("SubmissionCount") && !levelData["SubmissionCount"].isNull() && levelData["SubmissionCount"].isNumber() ? levelData["SubmissionCount"].asInt().unwrap() : 0;
-    this->showcaseVideoID = levelData.contains("Showcase") && !levelData["Showcase"].isNull() && levelData["Showcase"].isString() ? levelData["Showcase"].asString().unwrap() : "";
+#include "Values.h"
 
+GDDLRating::GDDLRating(const matjson::Value& levelData) {
+    if (Values::isApiV4()) {
+        this->rating = levelData["rating"].asFloat().unwrapOr(-1.0f);
+        this->defaultRating = levelData["defaultRating"].asInt().unwrapOr(-1);
+        this->enjoyment = levelData["enjoyment"].asFloat().unwrapOr(-1.0f);
+        this->deviation = levelData["deviation"].asDouble().unwrapOr(0.0);
+        this->ratingCount = levelData["ratingCount"].asInt().unwrapOr(0);
+        this->enjoymentCount = levelData["enjoymentCount"].asInt().unwrapOr(0);
+        this->submissionCount = levelData["submissionCount"].asInt().unwrapOr(0);
+        const matjson::Value& meta = levelData["Meta"];
+        this->showcaseVideoID = meta.isObject() ? meta["showcase"].asString().unwrapOr("") : "";
+    } else {
+        this->rating = levelData["Rating"].asFloat().unwrapOr(-1.0f);
+        this->defaultRating = levelData["DefaultRating"].asInt().unwrapOr(-1);
+        this->enjoyment = levelData["Enjoyment"].asFloat().unwrapOr(-1.0f);
+        this->deviation = levelData["Deviation"].asDouble().unwrapOr(0.0);
+        this->ratingCount = levelData["RatingCount"].asInt().unwrapOr(0);
+        this->enjoymentCount = levelData["EnjoymentCount"].asInt().unwrapOr(0);
+        this->submissionCount = levelData["SubmissionCount"].asInt().unwrapOr(0);
+        this->showcaseVideoID = levelData["Showcase"].asString().unwrapOr("");
+    }
     this->roundedRating = static_cast<int>(std::round(this->rating));
-
 }
 
 GDDLRating GDDLRating::createInvalid() {
