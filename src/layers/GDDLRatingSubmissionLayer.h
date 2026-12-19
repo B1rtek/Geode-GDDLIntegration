@@ -2,6 +2,7 @@
 #define GDDLINTEGRATION_GDDLRATINGSUBMISSIONLAYER_H
 
 #include <Utils.h>
+#include <Values.h>
 #include <Geode/Geode.hpp>
 #include <Geode/utils/web.hpp>
 
@@ -21,7 +22,6 @@ class GDDLRatingSubmissionLayer final : public FLAlertLayer {
     CCLabelBMFont* statusLabel = nullptr;
     CCMenuItemToggler* soloCompletionToggler = nullptr;
 
-    const inline static std::string submissionEndpoint = "https://gdladder.com/api/submissions";
     async::TaskHolder<web::WebResponse> submissionListener, userSearchListener, userSubmissionCheckListener;
     async::TaskHolder<> fpsMeasurementListener;
     matjson::Value submissionJson = matjson::Value();
@@ -82,11 +82,9 @@ class GDDLRatingSubmissionLayer final : public FLAlertLayer {
     void showAlreadySubmittedWarning();
 
 public:
-    const inline static std::string userSearchEndpoint = "https://gdladder.com/api/user/search";
     static GDDLRatingSubmissionLayer* create(GJGameLevel* level, int gddlLevelID);
     void show() override;
 
-    static std::string getUserSubmissionCheckEndpoint(int userID, int levelID);
 };
 
 

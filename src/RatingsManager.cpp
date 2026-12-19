@@ -3,6 +3,7 @@
 #include <Geode/utils/web.hpp>
 #include <matjson.hpp>
 #include "Utils.h"
+#include "Values.h"
 
 using namespace geode::prelude;
 
@@ -98,11 +99,6 @@ std::optional<GDDLRating> RatingsManager::getRating(const int id) {
     if (!demonMap.contains(id))
         return {};
     return demonMap[id];
-}
-
-std::string RatingsManager::getRequestUrl(const int id) {
-    std::string requestURL = "https://gdladder.com/api/levels/" + std::to_string(id);
-    return requestURL;
 }
 
 bool RatingsManager::addRatingFromResponse(const int id, const std::string &response) {

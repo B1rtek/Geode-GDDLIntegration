@@ -127,7 +127,7 @@ void GDDLLoginLayer::onLoginClicked(cocos2d::CCObject *sender) {
     showLoadingCircle();
     // if /api/user/me returns 200/201, the key is valid for the fetched user
     saveLoginData("", 0);
-    meListener.spawn(req.get(meEndpoint), getMeListenerLambda());
+    meListener.spawn(req.get(Values::userMeEndpoint), getMeListenerLambda());
 }
 
 void GDDLLoginLayer::onCopyAPIKeyClicked(cocos2d::CCObject* sender) {

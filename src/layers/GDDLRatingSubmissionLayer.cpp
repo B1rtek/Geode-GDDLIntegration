@@ -251,7 +251,7 @@ void GDDLRatingSubmissionLayer::onSubmitClicked(CCObject* sender) {
                 submissionJson["secondPlayerID"] = nullptr;
                 makeSubmissionRequest();
             } else {
-                std::string requestURL = userSearchEndpoint;
+                std::string requestURL = Values::userSearchEndpoint;
                 requestURL += "?name=" + requestedUsername + "&limit=25";
                 auto req = web::WebRequest();
                 req.header("User-Agent", Utils::getUserAgent());
@@ -544,7 +544,7 @@ void GDDLRatingSubmissionLayer::makeSubmissionRequest() {
     req.header("User-Agent", Utils::getUserAgent());
     req.bodyJSON(submissionJson);
     Utils::addAuthHeader(req);
-    submissionListener.spawn(req.post(submissionEndpoint), getSubmissionListenerLambda());
+    submissionListener.spawn(req.post(Values::submissionsEndpoint), getSubmissionListenerLambda());
 }
 
 
@@ -572,17 +572,13 @@ void GDDLRatingSubmissionLayer::show() {
             int userID = Mod::get()->getSavedValue<int>("login-userid", 0);
             auto req = web::WebRequest();
             req.header("User-Agent", Utils::getUserAgent());
-            userSubmissionCheckListener.spawn(req.get(getUserSubmissionCheckEndpoint(userID, this->gddlLevelID)), getUserSubmissionCheckListenerLambda());
+            userSubmissionCheckListener.spawn(req.get(Values::getUserSubmissionsEndpoint(userID, this->gddlLevelID)), getUserSubmissionCheckListenerLambda());
         }
     } else {
         // the user would probably like to log in at this point I guess
         GDDLLoginLayer::create()->show();
         Notification::create("You are not logged in!", NotificationIcon::Warning, 2)->show();
     }
-}
-
-std::string GDDLRatingSubmissionLayer::getUserSubmissionCheckEndpoint(int userID, int levelID) {
-    return "https://gdladder.com/api/user/" + std::to_string(userID) + "/submissions/" + std::to_string(levelID);
 }
 
 void GDDLRatingSubmissionLayer::showAlreadySubmittedWarning() {

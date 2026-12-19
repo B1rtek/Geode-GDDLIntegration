@@ -1,10 +1,42 @@
 #ifndef GDDLINTEGRATION_VALUES_H
 #define GDDLINTEGRATION_VALUES_H
 
+#include <string>
 #include <vector>
 
 class Values {
 public:
+#ifdef GDDL_BETA_API
+    const static inline std::string apiBase = "https://beta.gdladder.com/api";
+#else
+    const static inline std::string apiBase = "https://gdladder.com/api";
+#endif
+
+    // API endpoints
+    const static inline std::string userMeEndpoint = std::string(apiBase) + "/user/me";
+    const static inline std::string userSearchEndpoint = std::string(apiBase) + "/user/search";
+    const static inline std::string levelsEndpoint = std::string(apiBase) + "/levels";
+    const static inline std::string submissionsEndpoint = std::string(apiBase) + "/submissions";
+
+    static std::string getLevelsEndpoint(const int levelID) {
+        return apiBase + "/levels/" + std::to_string(levelID);
+    }
+
+    static std::string getSubmissionsSpreadEndpoint(const int levelID) {
+        return getLevelsEndpoint(levelID) + "/submissions/spread";
+    }
+
+    static std::string getTagsEndpoint(const int levelID) {
+        return getLevelsEndpoint(levelID) + "/tags";
+    }
+
+    static std::string getUserSubmissionsEndpoint(const int userID, const int levelID) {
+        return apiBase + "/user/" + std::to_string(userID) + "/submissions/" + std::to_string(levelID);
+    }
+
+    const static inline std::string gddlBackupSheetURL =
+        "https://docs.google.com/spreadsheets/d/1qKlWKpDkOpU1ZF6V6xGfutDY2NvcA8MNPnsv6GBkKPQ/gviz/tq?tqx=out:csv&sheet=GDDL";
+
     // https://gdladder.com/references
     static constexpr int highestTier = 39;
     static constexpr int easyDemonStartTier = 1;

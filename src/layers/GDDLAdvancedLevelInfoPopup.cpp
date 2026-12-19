@@ -2,6 +2,7 @@
 
 #include <Geode/ui/LoadingSpinner.hpp>
 #include <objects/Skillsets.h>
+#include <Values.h>
 
 #include "RatingsManager.h"
 #include "objects/RatingsSpread.h"
@@ -86,7 +87,7 @@ bool GDDLAdvancedLevelInfoPopup::init(GJGameLevel* level, int gddlLevelID) {
         addTierSprite(RatingsManager::getDemonTier(this->gddlLevelID));
         auto req = web::WebRequest();
         req.header("User-Agent", Utils::getUserAgent());
-        ratingListener.spawn(req.get(RatingsManager::getRequestUrl(this->gddlLevelID)), getRatingListenerLambda());
+        ratingListener.spawn(req.get(Values::getLevelsEndpoint(this->gddlLevelID)), getRatingListenerLambda());
     }
 
     // bar charts
@@ -99,7 +100,7 @@ bool GDDLAdvancedLevelInfoPopup::init(GJGameLevel* level, int gddlLevelID) {
         m_buttonMenu->addChild(loadingSpinner);
         auto req = web::WebRequest();
         req.header("User-Agent", Utils::getUserAgent());
-        spreadListener.spawn(req.get(getSpreadEndpointUrl(this->gddlLevelID)), getSpreadListenerLambda());
+        spreadListener.spawn(req.get(Values::getSubmissionsSpreadEndpoint(this->gddlLevelID)), getSpreadListenerLambda());
     }
 
     // skillsets
@@ -113,7 +114,7 @@ bool GDDLAdvancedLevelInfoPopup::init(GJGameLevel* level, int gddlLevelID) {
         m_buttonMenu->addChild(loadingSpinner);
         auto req = web::WebRequest();
         req.header("User-Agent", Utils::getUserAgent());
-        skillsetsListener.spawn(req.get(getSkillsetsEndpointUrl(this->gddlLevelID)), getSkillsetsListenerLambda());
+        skillsetsListener.spawn(req.get(Values::getTagsEndpoint(this->gddlLevelID)), getSkillsetsListenerLambda());
     }
 
     // amazing experiment
@@ -291,13 +292,6 @@ void GDDLAdvancedLevelInfoPopup::addTierSprite(const int tier) {
 }
 
 
-std::string GDDLAdvancedLevelInfoPopup::getSpreadEndpointUrl(const int levelID) {
-    return "https://gdladder.com/api/levels/" + std::to_string(levelID) + "/submissions/spread";
-}
-
-std::string GDDLAdvancedLevelInfoPopup::getSkillsetsEndpointUrl(const int levelID) {
-    return "https://gdladder.com/api/levels/" + std::to_string(levelID) + "/tags";
-}
 
 GDDLAdvancedLevelInfoPopup *
 GDDLAdvancedLevelInfoPopup::create(GJGameLevel *level, int gddlLevelID) {

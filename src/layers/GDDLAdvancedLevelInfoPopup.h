@@ -31,8 +31,6 @@ class GDDLAdvancedLevelInfoPopup final : public FLAlertLayer {
     void addSkillsets();
     void addShowcaseButton(bool active);
     void addTierSprite(int tier);
-    static std::string getSpreadEndpointUrl(const int levelID);
-    static std::string getSkillsetsEndpointUrl(const int levelID);
 
 public:
     static GDDLAdvancedLevelInfoPopup* create(GJGameLevel* level, int gddlLevelID);

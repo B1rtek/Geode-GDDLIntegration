@@ -2,6 +2,7 @@
 #define GDDLINTEGRATION_GDDLLOGINLAYER_H
 
 #include <Utils.h>
+#include <Values.h>
 #include <Geode/Geode.hpp>
 #include <Geode/utils/web.hpp>
 #include "settings/LoginSettingNodeV3.h"
@@ -14,8 +15,6 @@ class GDDLLoginLayer final : public FLAlertLayer {
     CCTextInputNode* apiKeyTextField = nullptr;
     CCMenuItemSpriteExtra* loginButton = nullptr;
 
-    const inline static std::string loginEndpoint = "https://gdladder.com/api/account/login";
-    const inline static std::string meEndpoint = "https://gdladder.com/api/user/me";
     async::TaskHolder<web::WebResponse> meListener;
     LoginSettingNodeV3* settingNode;
 

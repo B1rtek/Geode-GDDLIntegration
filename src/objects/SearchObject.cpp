@@ -12,7 +12,7 @@ std::string SearchObject::createSearchParametersString() {
 }
 
 std::string SearchObject::createFullSearchQuery(const std::string& queryParameters) {
-    std::string request = searchEndpoint + "?page=" + std::to_string(apiPagesFetched) + "&limit=25" + queryParameters;
+    std::string request = Values::levelsEndpoint + "?page=" + std::to_string(apiPagesFetched) + "&limit=25" + queryParameters;
     log::info("Search request: {}", request);
     return request;
 }

@@ -11,6 +11,7 @@
 
 #include "RatingsManager.h"
 #include "Utils.h"
+#include "Values.h"
 #include "modified/GDDLRobtopLevelsLayer.h"
 
 /**
@@ -58,7 +59,7 @@ class $modify(MenuLayer) {
             // cache
             // for the love of god
             // please
-            m_fields->cacheEventListener.spawn(req.get(RatingsManager::gddlSheetUrl), Utils::getCacheDownloadLambda());
+            m_fields->cacheEventListener.spawn(req.get(Values::gddlBackupSheetURL), Utils::getCacheDownloadLambda());
         }
         return true;
     }

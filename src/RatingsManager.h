@@ -24,7 +24,6 @@ class RatingsManager {
 
     static GDDLRating parseJson(const std::string& response);
 public:
-    inline static std::string gddlSheetUrl = "https://docs.google.com/spreadsheets/d/1qKlWKpDkOpU1ZF6V6xGfutDY2NvcA8MNPnsv6GBkKPQ/gviz/tq?tqx=out:csv&sheet=GDDL";
     inline static bool readCache = false;
     inline static bool triedToDownloadCache = false;
 
@@ -36,7 +35,6 @@ public:
 
     static std::optional<GDDLRating> getRating(int id);
 
-    static std::string getRequestUrl(int id);
 
     static bool addRatingFromResponse(int id, const std::string &response);
 
