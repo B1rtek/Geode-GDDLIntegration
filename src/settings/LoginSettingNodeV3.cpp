@@ -57,13 +57,11 @@ void LoginSettingNodeV3::onLoginLogoutButtonClicked(CCObject *sender) {
 }
 
 bool LoginSettingNodeV3::loggedIn() {
-    return !Mod::get()->getSavedValue<std::string>("login-sid", "").empty() ||
-        !Mod::get()->getSavedValue<std::string>("api-key", "").empty();
+    return !Mod::get()->getSavedValue<std::string>("api-key", "").empty();
 }
 
 void LoginSettingNodeV3::logOut() {
     const std::string emptyString;
-    Mod::get()->setSavedValue("login-sid", emptyString);
     Mod::get()->setSavedValue("api-key", emptyString);
     RatingsManager::clearSubmissionCache();
 }
