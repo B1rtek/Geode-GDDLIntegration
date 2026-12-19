@@ -5,6 +5,7 @@
 #include "Values.h"
 
 GDDLRating::GDDLRating(const matjson::Value& levelData) {
+    // TODO remove after API v4
     if (Values::isApiV4()) {
         this->rating = levelData["rating"].asFloat().unwrapOr(-1.0f);
         this->defaultRating = levelData["defaultRating"].asInt().unwrapOr(-1);

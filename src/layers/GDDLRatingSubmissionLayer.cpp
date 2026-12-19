@@ -254,7 +254,7 @@ void GDDLRatingSubmissionLayer::onSubmitClicked(CCObject* sender) {
                 std::string requestURL = Values::getUserSearchEndpoint();
                 requestURL += "?name=" + requestedUsername + "&limit=25";
                 auto req = web::WebRequest();
-                req.header("User-Agent", Utils::getUserAgent());
+                Utils::addStandardHeaders(req);
                 userSearchListener.spawn(req.get(requestURL), getUserSearchListenerLambda());
             }
         } else {
@@ -541,9 +541,8 @@ void GDDLRatingSubmissionLayer::makeSubmissionRequest() {
         return;
     }
     auto req = web::WebRequest();
-    req.header("User-Agent", Utils::getUserAgent());
+    Utils::addStandardHeaders(req);
     req.bodyJSON(submissionJson);
-    Utils::addAuthHeader(req);
     submissionListener.spawn(req.post(Values::submissionsEndpoint), getSubmissionListenerLambda());
 }
 
@@ -571,7 +570,7 @@ void GDDLRatingSubmissionLayer::show() {
         } else {
             int userID = Mod::get()->getSavedValue<int>("login-userid", 0);
             auto req = web::WebRequest();
-            req.header("User-Agent", Utils::getUserAgent());
+            Utils::addStandardHeaders(req);
             userSubmissionCheckListener.spawn(req.get(Values::getUserSubmissionsEndpoint(userID, this->gddlLevelID)), getUserSubmissionCheckListenerLambda());
         }
     } else {

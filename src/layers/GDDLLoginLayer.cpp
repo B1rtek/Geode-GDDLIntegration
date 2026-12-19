@@ -124,6 +124,9 @@ void GDDLLoginLayer::onLoginClicked(cocos2d::CCObject *sender) {
     auto req = web::WebRequest();
     req.header("Authorization", authHeader);
     req.header("User-Agent", Utils::getUserAgent());
+#ifdef GDDL_BETA_API
+    req.header("Cookie", "gddl.sid=" + Mod::get()->getSavedValue<std::string>("login-sid", ""));
+#endif
     showLoadingCircle();
     // if /api/user/me returns 200/201, the key is valid for the fetched user
     saveLoginData("", 0);
@@ -145,8 +148,9 @@ std::function<void(web::WebResponse)> GDDLLoginLayer::getMeListenerLambda() {
     return [this](web::WebResponse res) {
         const auto jsonResponse = res.json().unwrapOr(matjson::Value());
         if (res.code() == 200) {
-            const int uid = jsonResponse["ID"].asInt().unwrapOr(-1);
-            const std::string username = jsonResponse["Name"].asString().unwrapOr("");
+            // TODO: remove the v3 keys after the switch to API v4
+            const int uid = jsonResponse[Values::isApiV4() ? "id" : "ID"].asInt().unwrapOr(-1);
+            const std::string username = jsonResponse[Values::isApiV4() ? "name" : "Name"].asString().unwrapOr("");
             if (uid == -1 || username == "") {
                 hideLoadingCircle();
                 const std::string errorMessage = "Error during login - failed to obtain the user id or username";

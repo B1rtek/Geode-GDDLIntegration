@@ -41,7 +41,7 @@ bool GDDLLevelInfoPopup::init()
     if (!gddlRating) {
         // make a request to get it
         auto req = web::WebRequest();
-        req.header("User-Agent", Utils::getUserAgent());
+        Utils::addStandardHeaders(req);
         ratingListener.spawn(req.get(Values::getLevelsEndpoint(this->levelID)), this->getSearchListenerLambda());
     }
 

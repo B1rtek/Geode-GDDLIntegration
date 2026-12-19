@@ -86,7 +86,7 @@ bool GDDLAdvancedLevelInfoPopup::init(GJGameLevel* level, int gddlLevelID) {
         // add a ? tier sprite
         addTierSprite(RatingsManager::getDemonTier(this->gddlLevelID));
         auto req = web::WebRequest();
-        req.header("User-Agent", Utils::getUserAgent());
+        Utils::addStandardHeaders(req);
         ratingListener.spawn(req.get(Values::getLevelsEndpoint(this->gddlLevelID)), getRatingListenerLambda());
     }
 
@@ -99,7 +99,7 @@ bool GDDLAdvancedLevelInfoPopup::init(GJGameLevel* level, int gddlLevelID) {
         loadingSpinner->setID("gddl-advanced-level-info-spreads-loading"_spr);
         m_buttonMenu->addChild(loadingSpinner);
         auto req = web::WebRequest();
-        req.header("User-Agent", Utils::getUserAgent());
+        Utils::addStandardHeaders(req);
         spreadListener.spawn(req.get(Values::getSubmissionsSpreadEndpoint(this->gddlLevelID)), getSpreadListenerLambda());
     }
 
@@ -113,7 +113,7 @@ bool GDDLAdvancedLevelInfoPopup::init(GJGameLevel* level, int gddlLevelID) {
         loadingSpinner->setID("gddl-advanced-level-info-skillsets-loading"_spr);
         m_buttonMenu->addChild(loadingSpinner);
         auto req = web::WebRequest();
-        req.header("User-Agent", Utils::getUserAgent());
+        Utils::addStandardHeaders(req);
         skillsetsListener.spawn(req.get(Values::getTagsEndpoint(this->gddlLevelID)), getSkillsetsListenerLambda());
     }
 

@@ -76,7 +76,7 @@ public:
     static CCSprite* getGrayPopupCloseButton(float scale = .85f);
     static std::optional<std::string> getErrorMessageFromErrorCode(int errorCode);
     static std::string getErrorFromMessageAndResponse(matjson::Value jsonResponse, web::WebResponse& res);
-    static void addAuthHeader(web::WebRequest &req);
+    static void addStandardHeaders(web::WebRequest &req);
     static Result<std::string_view> getSpriteNodeFrameName(CCSprite* sprite);
     static char toHex(int number);
     static std::string urlEncode(const std::string& input);
