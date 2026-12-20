@@ -42,6 +42,8 @@ public:
 
     static std::map<int, int> getTierStats();
 
+    static std::map<int, int> getTierTotals();
+
     static bool cacheEmpty();
 
     static void updateCacheFromSearch(int levelID, const float rating);

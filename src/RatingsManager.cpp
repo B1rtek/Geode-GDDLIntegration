@@ -1,5 +1,6 @@
 #include "RatingsManager.h"
 
+#include <ranges>
 #include <Geode/utils/web.hpp>
 #include <matjson.hpp>
 #include "Utils.h"
@@ -180,6 +181,17 @@ std::map<int, int> RatingsManager::getTierStats() {
         }
     }
     return tierStats;
+}
+
+/**
+ * Counts all rated levels in each tier, based on the cached list
+ */
+std::map<int, int> RatingsManager::getTierTotals() {
+    std::map<int, int> tierTotals;
+    for (const auto &tier: ratingsCache | std::views::values) {
+        tierTotals[tier]++;
+    }
+    return tierTotals;
 }
 
 /**
