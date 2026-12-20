@@ -349,3 +349,20 @@ std::shared_ptr<BoolSearchSetting> SearchObject::getExcludeUnratedSetting() {
 std::shared_ptr<BoolSearchSetting> SearchObject::getExcludeUnratedEnjoymentSetting() {
     return this->excludeUnratedEnjoymentSetting;
 }
+
+std::shared_ptr<EnumSearchSetting> SearchObject::getModeSetting() {
+    return this->modeSetting;
+}
+
+std::shared_ptr<EnumSearchSetting> SearchObject::getUpdateSetting() {
+    return this->updateSetting;
+}
+std::shared_ptr<RangeSearchSetting<float>> SearchObject::getSecondsSetting() {
+    return this->secondsSetting;
+}
+std::shared_ptr<RangeSearchSetting<int>> SearchObject::getObjectsSetting() {
+    return this->objectsSetting;
+}
+std::shared_ptr<RangeSearchSetting<float>> SearchObject::getDensitiesSetting() {
+    return this->densitiesSetting;
+}

@@ -129,9 +129,13 @@ void GDDLSearchLayerV2::displayPage(int pageNumber) {
         currentPage->addControl(RangeInputControl<float>::create("Rating deviation", searchObject.getDeviationsSetting()));
         currentPage->addControl(TextInputControl::create("Creator", searchObject.getCreatorNameSetting()));
         currentPage->addControl(TextInputControl::create("Song", searchObject.getSongNameSetting()));
-        currentPage->addControl(CheckboxInputControl::create("Is in pack", searchObject.getIsInPackSetting()));
+        currentPage->addControl(RangeInputControl<float>::create("Length (seconds)", searchObject.getSecondsSetting(), true));
     } else if (pageNumber == 3) {
         currentPage->addControl(RangeInputControl<int>::create("Level ID", searchObject.getIdsRangeSetting(), true));
+        if (Values::isApiV4()) currentPage->addControl(EnumInputControl::create("Update", searchObject.getUpdateSetting())); // TODO update after V4
+        currentPage->addControl(RangeInputControl<int>::create("Object Count", searchObject.getObjectsSetting(), true));
+        currentPage->addControl(RangeInputControl<float>::create("Density", searchObject.getDensitiesSetting(), true));
+        currentPage->addControl(CheckboxInputControl::create("Is in pack", searchObject.getIsInPackSetting()));
     }
     updatePageNumberLabel();
 }
