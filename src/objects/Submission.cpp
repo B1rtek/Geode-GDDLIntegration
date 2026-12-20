@@ -1,9 +1,10 @@
 #include "Submission.h"
 
 #include <Utils.h>
+#include <Values.h>
 
 /**
- * request
+ * request (v3)
  * {
  *  "levelID":341613,
  *  "rating":2,
@@ -18,7 +19,7 @@
  *  "status": "beaten" | "beating" | "hold" | "dropped" | "ptb"
  *  }
  *
- *  response
+ *  response (v3)
  *  {
  *   "LevelID":341613,
  *   "Rating":2,
@@ -32,12 +33,32 @@
  *   "Attempts": 69,
  *   "status": "dropped"
  *  }
+ *
+ *  response (V4) - same as request except for req/res levelID/levelId and secondPlayerID/secondPlayerId
+ *  {
+ *   "id":730085,
+ *   "userId":955,
+ *   "levelId":"019ad156-...", (UUID)
+ *   "rating":2,
+ *   "enjoyment":8,
+ *   "device":"mobile",
+ *   "refreshRate":60,
+ *   "attempts":3457,
+ *   "progress":100,
+ *   "isSolo":true,
+ *   "proof":null,
+ *   "isProofPrivate":true,
+ *   "secondPlayerId":null,
+ *   "flags":0,
+ *   "status":"beaten",
+ *   "weight":1
+ *  }
  */
-
+// TODO update the comment after V4
 Submission::Submission(matjson::Value json, bool request) {
-    // request and response jsons are slightly different, idk why
-    if (request) {
-        this->levelID = json["levelID"].asInt().unwrapOr(-1);
+    const bool v4Response = !request && Values::isApiV4();
+    if (request || v4Response) {
+        this->levelID = request ? json["levelID"].asInt().unwrapOr(-1) : -1; // UUID in V4 responses, unused anyway
         this->rating = json["rating"].asInt().unwrapOr(0);
         this->enjoyment = json["enjoyment"].asInt().unwrapOr(-1);
         this->refreshRate = json["refreshRate"].asInt().unwrapOr(-1);
@@ -46,7 +67,7 @@ Submission::Submission(matjson::Value json, bool request) {
         this->progress = json["progress"].asInt().unwrapOr(-1);
         this->attempts = json["attempts"].asInt().unwrapOr(-1);
         this->isSolo = json["isSolo"].asBool().unwrapOr(true);
-        this->secondPlayerID = !this->isSolo ? json["secondPlayerID"].asInt().unwrapOr(-1) : -1;
+        this->secondPlayerID = !this->isSolo ? json[request ? "secondPlayerID" : "secondPlayerId"].asInt().unwrapOr(-1) : -1;
     } else {
         this->levelID = json["LevelID"].asInt().unwrapOr(-1);
         this->rating = json["Rating"].asInt().unwrapOr(0);
@@ -54,7 +75,7 @@ Submission::Submission(matjson::Value json, bool request) {
         this->refreshRate = json["RefreshRate"].asInt().unwrapOr(-1);
         this->device = json["Device"].asString().unwrapOr("pc") == "pc" ? 1 : 2;
         this->proof = json["Proof"].asString().unwrapOr("");
-        this->isSolo = json["IsSolo"].asBool().unwrapOr(true);
+        this->isSolo = json["IsSolo"].isNumber() ? json["IsSolo"].asInt().unwrapOr(1) != 0 : json["IsSolo"].asBool().unwrapOr(true);
         this->secondPlayerID = json["SecondPlayerID"].asInt().unwrapOr(-1);
         this->progress = json["Progress"].asInt().unwrapOr(-1);
         this->attempts = json["Attempts"].asInt().unwrapOr(-1);
