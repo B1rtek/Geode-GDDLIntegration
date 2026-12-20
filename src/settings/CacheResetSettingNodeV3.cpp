@@ -1,6 +1,7 @@
 #include "CacheResetSettingNodeV3.h"
 
 #include "RatingsManager.h"
+#include "Values.h"
 #include "Utils.h"
 
 bool CacheResetSettingNodeV3::init(std::shared_ptr<DummySettingV3> setting, float width) {
@@ -32,7 +33,7 @@ void CacheResetSettingNodeV3::updateState(CCNode *invoker) {
 void CacheResetSettingNodeV3::onCacheResetButtonClicked(CCObject *sender) {
     auto req = web::WebRequest();
     req.header("User-Agent", Utils::getUserAgent());
-    cacheEventListener.spawn(req.get(RatingsManager::gddlSheetUrl), Utils::getCacheDownloadLambda(true));
+    cacheEventListener.spawn(req.get(Values::gddlBackupSheetURL), Utils::getCacheDownloadLambda(true));
 }
 
 void CacheResetSettingNodeV3::onCommit() {

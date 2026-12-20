@@ -1,10 +1,55 @@
 #ifndef GDDLINTEGRATION_VALUES_H
 #define GDDLINTEGRATION_VALUES_H
 
+#include <ctime>
+#include <string>
 #include <vector>
 
 class Values {
 public:
+#ifdef GDDL_BETA_API
+    const static inline std::string apiBase = "https://beta.gdladder.com/api";
+#else
+    const static inline std::string apiBase = "https://gdladder.com/api";
+#endif
+
+    static constexpr std::time_t apiV4SwitchTimestamp = 1797858000;
+
+    // TODO remove after we test the changes lmao
+    static bool isApiV4() {
+#ifdef GDDL_BETA_API
+        return true;
+#else
+        return std::time(nullptr) >= apiV4SwitchTimestamp;
+#endif
+    }
+
+    // API endpoints
+    const static inline std::string userMeEndpoint = std::string(apiBase) + "/user/me";
+    const static inline std::string levelsEndpoint = std::string(apiBase) + "/levels";
+    const static inline std::string submissionsEndpoint = std::string(apiBase) + "/submissions";
+
+    const static inline std::string userSearchEndpoint = apiBase + "/user";
+
+    static std::string getLevelsEndpoint(const int levelID) {
+        return apiBase + "/levels/" + std::to_string(levelID);
+    }
+
+    static std::string getSubmissionsSpreadEndpoint(const int levelID) {
+        return getLevelsEndpoint(levelID) + "/submissions/spread";
+    }
+
+    static std::string getTagsEndpoint(const int levelID) {
+        return getLevelsEndpoint(levelID) + "/tags";
+    }
+
+    static std::string getUserSubmissionsEndpoint(const int userID, const int levelID) {
+        return apiBase + "/user/" + std::to_string(userID) + "/submissions/" + std::to_string(levelID);
+    }
+
+    const static inline std::string gddlBackupSheetURL =
+        "https://docs.google.com/spreadsheets/d/1qKlWKpDkOpU1ZF6V6xGfutDY2NvcA8MNPnsv6GBkKPQ/gviz/tq?tqx=out:csv&sheet=GDDL";
+
     // https://gdladder.com/references
     static constexpr int highestTier = 39;
     static constexpr int easyDemonStartTier = 1;
@@ -14,6 +59,15 @@ public:
     static constexpr int extremeDemonStartTier = 21;
     // https://gdladder.com/about#guidelines
     static constexpr int proofTier = 25;
+
+    // TODO remove after V4
+    static int maxRefreshRate() {
+        return isApiV4() ? 960 : 9999;
+    }
+
+    static int maxAttempts() {
+        return isApiV4() ? 10000000 : 999999999;
+    }
     static constexpr int clicksTier = 31;
 
     static const inline std::vector<int> tierColors = {

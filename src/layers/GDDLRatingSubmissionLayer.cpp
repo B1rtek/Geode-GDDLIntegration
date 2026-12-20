@@ -1,6 +1,7 @@
 #include "GDDLRatingSubmissionLayer.h"
 
 #include <Values.h>
+#include <algorithm>
 #include <arc/time/Sleep.hpp>
 
 #include "Utils.h"
@@ -105,11 +106,20 @@ bool GDDLRatingSubmissionLayer::init(GJGameLevel* level, int gddlLevelID) {
     addInfoButtonAndCenterLabel(attemptsLabel, infoButtonSprite,
                                 menu_selector(GDDLRatingSubmissionLayer::onAttemptsInfo), 3 * popupSize.x / 4 + 19.5f);
     // proof
-    const auto proofLabel = addLabel("Proof", {popupSize.x / 2, popupSize.y - 175.0f});
-    Utils::createTextInputNode(m_buttonMenu, proofTextfield, "chatFont.fnt", "", 256, {220.0f, 25.0f},
-                               {popupSize.x / 2, popupSize.y - 195.0f});
+    const auto proofLabel = addLabel("Proof", {popupSize.x / 2 - 12.5f, popupSize.y - 175.0f});
+    Utils::createTextInputNode(m_buttonMenu, proofTextfield, "chatFont.fnt", "", 256, {185.0f, 25.0f},
+                               {popupSize.x / 2 - 20.0f, popupSize.y - 195.0f});
     proofTextfield->setAllowedChars(Utils::hopefullyAllCharactersAnyoneWillEverNeed);
-    addInfoButtonAndCenterLabel(proofLabel, infoButtonSprite, menu_selector(GDDLRatingSubmissionLayer::onProofInfo), popupSize.x / 2);
+    addInfoButtonAndCenterLabel(proofLabel, infoButtonSprite, menu_selector(GDDLRatingSubmissionLayer::onProofInfo), popupSize.x / 2 - 20.0f);
+    // isProofPrivate
+    isProofPrivateToggler = CCMenuItemToggler::createWithStandardSprites(
+            this, menu_selector(GDDLRatingSubmissionLayer::onToggleIsProofPrivate), 0.9f);
+    isProofPrivateToggler->setPosition({popupSize.x / 2 + 94.0f, popupSize.y - 195.0f});
+    isProofPrivateToggler->toggle(isProofPrivate);
+    m_buttonMenu->addChild(isProofPrivateToggler);
+    const auto isProofPrivateLabel = addLabel("Private proof", {popupSize.x / 2 + 94.0f, popupSize.y - 175.0f}, 0.6f);
+    addInfoButtonAndCenterLabel(isProofPrivateLabel, infoButtonSprite,
+                                    menu_selector(GDDLRatingSubmissionLayer::onIsProofPrivateInfo), popupSize.x / 2 + 94.0f);
     if (twoPlayer) {
         // extra spacing needed for low and medium font
         const float extraLabelSpacing = CCDirector::get()->getLoadedTextureQuality() == kTextureQualityHigh ? 0.0f : 5.0f;
@@ -195,8 +205,8 @@ void GDDLRatingSubmissionLayer::onFPSLeft(CCObject* sender) {
 
 void GDDLRatingSubmissionLayer::onFPSRight(CCObject* sender) {
     fps = Utils::getNumberWithGivenDefaultTextfieldValue(fpsTextfield, -1) + 1;
-    if (fps > 9999) {
-        fps = 9999;
+    if (fps > Values::maxRefreshRate()) {
+        fps = Values::maxRefreshRate();
     }
     Utils::setNumberWithGivenDefaultValueTextfield(fps, fpsTextfield, -1);
 }
@@ -215,6 +225,10 @@ void GDDLRatingSubmissionLayer::onToggleSoloCompletion(CCObject* sender) {
     soloCompletion = !soloCompletionToggler->isOn();
 }
 
+void GDDLRatingSubmissionLayer::onToggleIsProofPrivate(CCObject* sender) {
+    isProofPrivate = !isProofPrivateToggler->isOn();
+}
+
 /**
  * json schema
  * {
@@ -224,14 +238,12 @@ void GDDLRatingSubmissionLayer::onToggleSoloCompletion(CCObject* sender) {
  *  "refreshRate":60,
  *  "device": "pc" or "mobile" - api V2 change
  *  "proof":"https://youtu.be/3-BUEoH9WBs",
+ *  "isProofPrivate":false,
  *  "progress":100,
  *  "attempts":403,
  *  "isSolo":true - default for both 1p and 2p levels
- *  "secondPlayerID": int | null
+ *  "secondPlayerID": int - left out if not specified
  *  }
- *
- *  headers:
- *  Cookie: gddl.sid=<sid>
  */
 
 void GDDLRatingSubmissionLayer::onSubmitClicked(CCObject* sender) {
@@ -248,13 +260,11 @@ void GDDLRatingSubmissionLayer::onSubmitClicked(CCObject* sender) {
             // if the user has been specified
             requestedUsername = secondPlayerTextfield->getString();
             if (requestedUsername.empty()) {
-                submissionJson["secondPlayerID"] = nullptr;
                 makeSubmissionRequest();
             } else {
-                std::string requestURL = userSearchEndpoint;
-                requestURL += "?name=" + requestedUsername + "&limit=25";
+                const std::string requestURL = Values::userSearchEndpoint + "?name=" + Utils::urlEncode(requestedUsername) + "&limit=25";
                 auto req = web::WebRequest();
-                req.header("User-Agent", Utils::getUserAgent());
+                Utils::addStandardHeaders(req);
                 userSearchListener.spawn(req.get(requestURL), getUserSearchListenerLambda());
             }
         } else {
@@ -314,6 +324,12 @@ void GDDLRatingSubmissionLayer::onProofInfo(CCObject* sender) {
 void GDDLRatingSubmissionLayer::onSecondPlayerInfo(CCObject* sender) {
     FLAlertLayer::create("Second player",
                          "Fill out with the username of the <cy>person you completed the level with</c> if you <co>didn't complete it solo</c>, if they don't have a <cr>GDDL account</c> leave this blank",
+                         "OK")->show();
+}
+
+void GDDLRatingSubmissionLayer::onIsProofPrivateInfo(CCObject* sender) {
+    FLAlertLayer::create("Private proof",
+                         "Proof will be visible <cy>only</c> to <co>you</c>, and <co>staff</c>",
                          "OK")->show();
 }
 
@@ -395,6 +411,10 @@ std::function<void(web::WebResponse)> GDDLRatingSubmissionLayer::getSubmissionLi
                 message = "Submission accepted!";
             }
             log::info("GDDLRatingSubmissionLayer::submissionListener: {} for level {}", message, this->gddlLevelID);
+            if (jsonResponse.contains("reason") && jsonResponse["reason"].isString()) {
+                // could be useful for debug I guess
+                log::info("GDDLRatingSubmissionLayer::submissionListener: not auto accepted, reason: {}", jsonResponse["reason"].asString().unwrap());
+            }
             // cache submitted submission
             Submission submitted = Submission(submissionJson, true);
             RatingsManager::cacheSubmission(this->gddlLevelID, submitted);
@@ -418,11 +438,30 @@ std::function<void(web::WebResponse)> GDDLRatingSubmissionLayer::getSubmissionLi
     };
 }
 
+int GDDLRatingSubmissionLayer::getUserIDFromUserSearchJSON(const matjson::Value& jsonResponse, const std::string& requestedUsername) {
+    const matjson::Value& data = jsonResponse["data"];
+    if (!data.isArray()) {
+        return -2;
+    }
+    // TODO remove the v3 keys after the switch to API v4
+    const std::string idKey = Values::isApiV4() ? "id" : "ID";
+    const std::string nameKey = Values::isApiV4() ? "name" : "Name";
+    for (const auto& result : data.asArray().unwrap()) {
+        if (!result.contains(idKey) || !result[idKey].isNumber()) {
+            continue;
+        }
+        if (geode::utils::string::equalsIgnoreCase(result[nameKey].asString().unwrapOr(""), requestedUsername)) {
+            return static_cast<int>(result[idKey].asInt().unwrap());
+        }
+    }
+    return -1;
+}
+
 std::function<void(web::WebResponse)> GDDLRatingSubmissionLayer::getUserSearchListenerLambda() {
     return [this](web::WebResponse res) {
         const auto jsonResponse = res.json().unwrapOr(matjson::Value());
         if (res.code() == 200) {
-            const int id = GDDLLoginLayer::getUserIDFromUserSearchJSON(jsonResponse, requestedUsername);
+            const int id = getUserIDFromUserSearchJSON(jsonResponse, requestedUsername);
             if (id > -1) {
                 submissionJson["secondPlayerID"] = id;
                 log::info("GDDLRatingSubmissionLayer::userSearchListener: second player {} found with id {}", requestedUsername, id);
@@ -479,12 +518,11 @@ bool GDDLRatingSubmissionLayer::isValidProof(const std::string& proofURL) {
 std::string GDDLRatingSubmissionLayer::fillOutSubmissionJson() {
     submissionJson["levelID"] = this->gddlLevelID;
     submissionJson["device"] = mobile ? "mobile" : "pc";
-    const int correctedRating = std::min(std::max(0, Utils::getNumberTextfieldValue(ratingTextfield)), Values::highestTier);
+    const int correctedRating = std::clamp(Utils::getNumberTextfieldValue(ratingTextfield), 0, Values::highestTier);
     if (correctedRating != 0) {
         submissionJson["rating"] = correctedRating;
     }
-    const int correctedEnjoyment = std::min(
-        std::max(-1, Utils::getNumberWithGivenDefaultTextfieldValue(enjoymentTextfield, -1)), 10);
+    const int correctedEnjoyment = std::clamp(Utils::getNumberWithGivenDefaultTextfieldValue(enjoymentTextfield, -1), -1, 10);
     if (correctedEnjoyment != -1) {
         submissionJson["enjoyment"] = correctedEnjoyment;
     }
@@ -495,7 +533,7 @@ std::string GDDLRatingSubmissionLayer::fillOutSubmissionJson() {
     if (correctedFPS != -1 && correctedFPS < 30) {
         return "Incorrect FPS value";
     }
-    correctedFPS = std::min(std::max(-1, correctedFPS), 9999);
+    correctedFPS = std::clamp(correctedFPS, -1, Values::maxRefreshRate());
     if (correctedFPS != -1) {
         submissionJson["refreshRate"] = correctedFPS;
     }
@@ -512,8 +550,8 @@ std::string GDDLRatingSubmissionLayer::fillOutSubmissionJson() {
     else if (correctedRating >= Values::proofTier) {
         return "Tier " + std::to_string(Values::proofTier) + " and above submissions require proof";
     }
-    const int correctedProgress = std::min(
-        std::max(0, Utils::getNumberWithGivenDefaultTextfieldValue(percentTextfield, 100)), 100);
+    submissionJson["isProofPrivate"] = isProofPrivate;
+    const int correctedProgress = std::clamp(Utils::getNumberWithGivenDefaultTextfieldValue(percentTextfield, 100), 0, 100);
     if (correctedProgress == 0) {
         return "Progress can't be 0%";
     }
@@ -522,9 +560,9 @@ std::string GDDLRatingSubmissionLayer::fillOutSubmissionJson() {
     if ((correctedProgress == 100 && status != 0) || (correctedProgress != 100 && status == 0)) {
         return "Invalid progress percent";
     }
-    if (const int correctedAttempts = std::min(
-        std::max(-1, Utils::getNumberWithGivenDefaultTextfieldValue(attemptsTextfield, -1)),
-        999999999); correctedAttempts != -1) {
+    if (const int correctedAttempts = std::clamp(
+        Utils::getNumberWithGivenDefaultTextfieldValue(attemptsTextfield, -1), -1, Values::maxAttempts());
+        correctedAttempts != -1) {
         if (correctedAttempts == 0) {
             return "Attempts can't be 0";
         }
@@ -541,10 +579,10 @@ void GDDLRatingSubmissionLayer::makeSubmissionRequest() {
         return;
     }
     auto req = web::WebRequest();
-    req.header("User-Agent", Utils::getUserAgent());
+    Utils::addStandardHeaders(req);
     req.bodyJSON(submissionJson);
-    Utils::addAuthHeader(req);
-    submissionListener.spawn(req.post(submissionEndpoint), getSubmissionListenerLambda());
+    log::debug("GDDLRatingSubmissionLayer::makeSubmissionRequest: sending {}", submissionJson.dump(matjson::NO_INDENTATION));
+    submissionListener.spawn(req.post(Values::submissionsEndpoint), getSubmissionListenerLambda());
 }
 
 
@@ -571,18 +609,14 @@ void GDDLRatingSubmissionLayer::show() {
         } else {
             int userID = Mod::get()->getSavedValue<int>("login-userid", 0);
             auto req = web::WebRequest();
-            req.header("User-Agent", Utils::getUserAgent());
-            userSubmissionCheckListener.spawn(req.get(getUserSubmissionCheckEndpoint(userID, this->gddlLevelID)), getUserSubmissionCheckListenerLambda());
+            Utils::addStandardHeaders(req);
+            userSubmissionCheckListener.spawn(req.get(Values::getUserSubmissionsEndpoint(userID, this->gddlLevelID)), getUserSubmissionCheckListenerLambda());
         }
     } else {
         // the user would probably like to log in at this point I guess
         GDDLLoginLayer::create()->show();
         Notification::create("You are not logged in!", NotificationIcon::Warning, 2)->show();
     }
-}
-
-std::string GDDLRatingSubmissionLayer::getUserSubmissionCheckEndpoint(int userID, int levelID) {
-    return "https://gdladder.com/api/user/" + std::to_string(userID) + "/submissions/" + std::to_string(levelID);
 }
 
 void GDDLRatingSubmissionLayer::showAlreadySubmittedWarning() {

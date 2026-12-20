@@ -3,18 +3,21 @@
 #include <algorithm>
 #include <iterator>
 
+#include "Values.h"
+
 Skillsets::Skillsets(const matjson::Value &tagsJson) {
     if (!tagsJson.isArray()) {
         return;
     }
     const auto &tags = tagsJson.asArray().unwrap();
     for (const auto &tag: tags) {
-        if (!tag.contains("ReactCount") || !tag["ReactCount"].isNumber() || !tag.contains("TagID") || !tag["TagID"].
-                isNumber()) {
+        // TODO remove other key after V4
+        const std::string tagIDKey = Values::isApiV4() ? "tagId" : "TagID";
+        if (!tag.contains("ReactCount") || !tag["ReactCount"].isNumber() || !tag.contains(tagIDKey) || !tag[tagIDKey].isNumber()) {
             continue;
         }
-        const int votes = tag["ReactCount"].asInt().unwrap();
-        const int tagID = tag["TagID"].asInt().unwrap();
+        const int votes = tag["ReactCount"].asInt().unwrapOr(0);
+        const int tagID = tag[tagIDKey].asInt().unwrapOr(0); // "any" skillset
         skillsets.emplace_back(tagID, votes);
     }
     std::ranges::sort(skillsets,

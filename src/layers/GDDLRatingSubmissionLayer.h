@@ -2,6 +2,7 @@
 #define GDDLINTEGRATION_GDDLRATINGSUBMISSIONLAYER_H
 
 #include <Utils.h>
+#include <Values.h>
 #include <Geode/Geode.hpp>
 #include <Geode/utils/web.hpp>
 
@@ -20,8 +21,8 @@ class GDDLRatingSubmissionLayer final : public FLAlertLayer {
     CCLabelBMFont* deviceLabel = nullptr;
     CCLabelBMFont* statusLabel = nullptr;
     CCMenuItemToggler* soloCompletionToggler = nullptr;
+    CCMenuItemToggler* isProofPrivateToggler = nullptr;
 
-    const inline static std::string submissionEndpoint = "https://gdladder.com/api/submissions";
     async::TaskHolder<web::WebResponse> submissionListener, userSearchListener, userSubmissionCheckListener;
     async::TaskHolder<> fpsMeasurementListener;
     matjson::Value submissionJson = matjson::Value();
@@ -29,7 +30,7 @@ class GDDLRatingSubmissionLayer final : public FLAlertLayer {
 
     const inline static std::vector<std::string> device = {"PC", "Mobile"};
     int rating = -1, enjoyment = -1, fps = 0, gddlLevelID = 0, percent = 0, attempts = 0, status = 0;
-    bool mobile = false, twoPlayer = false, soloCompletion = true;
+    bool mobile = false, twoPlayer = false, soloCompletion = true, isProofPrivate = false;
     const inline static std::vector<std::string> validProofURLs = {
         "https://www.youtube.com/watch?v=",
         "https://m.youtube.com/watch?v=",
@@ -56,6 +57,7 @@ class GDDLRatingSubmissionLayer final : public FLAlertLayer {
     void onDeviceRight(CCObject* sender);
     void onDeviceLeft(CCObject* sender);
     void onToggleSoloCompletion(CCObject* sender);
+    void onToggleIsProofPrivate(CCObject* sender);
     void onSubmitClicked(CCObject* sender);
     void onGuidelinesClicked(CCObject* sender);
     void onRatingInfo(CCObject* sender);
@@ -65,6 +67,7 @@ class GDDLRatingSubmissionLayer final : public FLAlertLayer {
     void onAttemptsInfo(CCObject* sender);
     void onProofInfo(CCObject* sender);
     void onSecondPlayerInfo(CCObject* sender);
+    void onIsProofPrivateInfo(CCObject* sender);
     void onStatusLeft(CCObject* sender);
     void onStatusRight(CCObject* sender);
 
@@ -75,6 +78,7 @@ class GDDLRatingSubmissionLayer final : public FLAlertLayer {
     void updateTextfields();
     std::function<void(web::WebResponse)> getSubmissionListenerLambda();
     std::function<void(web::WebResponse)> getUserSearchListenerLambda();
+    static int getUserIDFromUserSearchJSON(const matjson::Value& jsonResponse, const std::string& requestedUsername);
     std::function<void(web::WebResponse)> getUserSubmissionCheckListenerLambda();
     bool isValidProof(const std::string& proofURL);
     std::string fillOutSubmissionJson();
@@ -82,11 +86,9 @@ class GDDLRatingSubmissionLayer final : public FLAlertLayer {
     void showAlreadySubmittedWarning();
 
 public:
-    const inline static std::string userSearchEndpoint = "https://gdladder.com/api/user/search";
     static GDDLRatingSubmissionLayer* create(GJGameLevel* level, int gddlLevelID);
     void show() override;
 
-    static std::string getUserSubmissionCheckEndpoint(int userID, int levelID);
 };
 
 

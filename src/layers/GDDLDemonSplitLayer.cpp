@@ -42,6 +42,7 @@ bool GDDLDemonSplitLayer::init() {
 
     // this is where the tiers go
     std::map<int, int> tierStats = RatingsManager::getTierStats();
+    std::map<int, int> tierTotals = RatingsManager::getTierTotals();
     for (int row = 0; row < rows; row++) {
         const auto rowNode = CCNode::create();
         rowNode->setLayout(RowLayout::create()->setGap(5.0f));
@@ -49,10 +50,11 @@ bool GDDLDemonSplitLayer::init() {
         for (int column = 0; column < columns; column++) {
             const int targetTier = row+1+column*5;
             if (targetTier <= Values::highestTier) {
-                const auto tierNode = createTierNode(targetTier, tierStats[targetTier]);
+                const bool allBeaten = tierTotals[targetTier] > 0 && tierStats[targetTier] >= tierTotals[targetTier];
+                const auto tierNode = createTierNode(targetTier, tierStats[targetTier], allBeaten);
                 rowNode->addChild(tierNode);
             } else {
-                const auto tierNode = createTierNode(-1, tierStats[targetTier]);
+                const auto tierNode = createTierNode(-1, tierStats[targetTier], false);
                 rowNode->addChild(tierNode);
             }
         }
@@ -151,7 +153,7 @@ void GDDLDemonSplitLayer::onEnter() {
     cocos::handleTouchPriority(this);
 }
 
-CCNode *GDDLDemonSplitLayer::createTierNode(const int tier, const int count) {
+CCNode *GDDLDemonSplitLayer::createTierNode(const int tier, const int count, const bool allBeaten) {
     const auto tierNode = CCMenu::create();
     tierNode->setLayout(RowLayout::create()->setGap(3.0f)->setAutoScale(true));
     tierNode->setContentSize({50.0f, 20.0f});
@@ -166,6 +168,9 @@ CCNode *GDDLDemonSplitLayer::createTierNode(const int tier, const int count) {
     // tier count
     const auto countLabel = CCLabelBMFont::create(std::to_string(count).c_str(), "chatFont.fnt");
     countLabel->setContentSize({30.0f, 20.0f});
+    if (allBeaten) {
+        countLabel->setColor({255, 200, 0}); // gold, every level from this tier has been beaten
+    }
     tierNode->addChild(countLabel);
     tierNode->updateLayout();
     // sprite size fix

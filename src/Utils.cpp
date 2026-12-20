@@ -1,9 +1,7 @@
 #include "Utils.h"
 
 std::string Utils::floatToString(float number, int precision) {
-    std::stringstream stream;
-    stream << std::fixed << std::setprecision(precision) << number;
-    return stream.str();
+    return fmt::format("{:.{}f}", number, precision);
 }
 
 unsigned int Utils::getCurrentTimestamp() {
@@ -14,10 +12,6 @@ unsigned int Utils::getCurrentTimestamp() {
 bool Utils::fileExists(const std::string& name) {
     struct stat buffer{};
     return stat(name.c_str(), &buffer) == 0;
-}
-
-bool Utils::fileIsEmpty(std::ifstream& pFile) {
-    return pFile.peek() == std::ifstream::traits_type::eof();
 }
 
 void Utils::createTextInputNode(CCNode* parent, CCTextInputNode*& textfield, const std::string& font,
@@ -378,12 +372,12 @@ std::string Utils::getErrorFromMessageAndResponse(matjson::Value jsonResponse, w
     return errorMessage;
 }
 
-void Utils::addAuthHeader(web::WebRequest &req) {
-    if (const std::string sid = Mod::get()->getSavedValue<std::string>("login-sid", ""); !sid.empty()) {
-        req.header("Cookie", fmt::format("gddl.sid={}", sid));
-    } else {
-        req.header("Authorization", fmt::format("Bearer {}", Mod::get()->getSavedValue<std::string>("api-key", "")));
-    }
+void Utils::addStandardHeaders(web::WebRequest &req) {
+#ifdef GDDL_BETA_API
+    req.header("Cookie", fmt::format("gddl.sid={}", Mod::get()->getSavedValue<std::string>("login-sid", "")));
+#endif
+    req.header("Authorization", fmt::format("Bearer {}", Mod::get()->getSavedValue<std::string>("api-key", "")));
+    req.header("User-Agent", getUserAgent());
 }
 
 // thank you @undefined06855!
