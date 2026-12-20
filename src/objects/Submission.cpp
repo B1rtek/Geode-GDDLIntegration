@@ -12,10 +12,11 @@
  *  "refreshRate":60,
  *  "device":1, - 1 for pc, 2 for mobile
  *  "proof":"https://youtu.be/3-BUEoH9WBs",
+ *  "isProofPrivate":false,
  *  "progress":100,
  *  "attempts":403,
  *  "isSolo":true - default for both 1p and 2p levels
- *  "secondPlayerID": int | null,
+ *  "secondPlayerID": int, - left out if not specified
  *  "status": "beaten" | "beating" | "hold" | "dropped" | "ptb"
  *  }
  *
@@ -64,6 +65,7 @@ Submission::Submission(matjson::Value json, bool request) {
         this->refreshRate = json["refreshRate"].asInt().unwrapOr(-1);
         this->device = json["device"].asString().unwrapOr("pc") == "pc" ? 1 : 2;
         this->proof = json["proof"].asString().unwrapOr("");
+        this->proofPrivate = json["isProofPrivate"].asBool().unwrapOr(false);
         this->progress = json["progress"].asInt().unwrapOr(-1);
         this->attempts = json["attempts"].asInt().unwrapOr(-1);
         this->isSolo = json["isSolo"].asBool().unwrapOr(true);
@@ -75,6 +77,8 @@ Submission::Submission(matjson::Value json, bool request) {
         this->refreshRate = json["RefreshRate"].asInt().unwrapOr(-1);
         this->device = json["Device"].asString().unwrapOr("pc") == "pc" ? 1 : 2;
         this->proof = json["Proof"].asString().unwrapOr("");
+        // 0/1 like IsSolo
+        this->proofPrivate = json["IsProofPrivate"].isNumber() ? json["IsProofPrivate"].asInt().unwrapOr(0) != 0 : json["IsProofPrivate"].asBool().unwrapOr(false);
         this->isSolo = json["IsSolo"].isNumber() ? json["IsSolo"].asInt().unwrapOr(1) != 0 : json["IsSolo"].asBool().unwrapOr(true);
         this->secondPlayerID = json["SecondPlayerID"].asInt().unwrapOr(-1);
         this->progress = json["Progress"].asInt().unwrapOr(-1);
@@ -91,6 +95,10 @@ Submission::Submission(matjson::Value json, bool request) {
 
 bool Submission::isEmpty() const {
     return this->progress == -1;
+}
+
+bool Submission::isProofPrivate() const {
+    return this->proofPrivate;
 }
 
 std::string Submission::describe() const {

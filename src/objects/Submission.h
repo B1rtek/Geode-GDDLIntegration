@@ -10,6 +10,7 @@ using namespace geode::prelude;
 class Submission {
     int levelID, rating, enjoyment, refreshRate, device, status;
     std::string proof;
+    bool proofPrivate = false;
     int progress = -1, attempts;
     bool isSolo;
     int secondPlayerID;
@@ -22,6 +23,8 @@ public:
     Submission(matjson::Value json, bool request);
 
     bool isEmpty() const;
+
+    bool isProofPrivate() const;
 
     std::string describe() const;
 };

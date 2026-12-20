@@ -59,6 +59,15 @@ public:
     static constexpr int extremeDemonStartTier = 21;
     // https://gdladder.com/about#guidelines
     static constexpr int proofTier = 25;
+
+    // TODO remove after V4
+    static int maxRefreshRate() {
+        return isApiV4() ? 960 : 9999;
+    }
+
+    static int maxAttempts() {
+        return isApiV4() ? 10000000 : 999999999;
+    }
     static constexpr int clicksTier = 31;
 
     static const inline std::vector<int> tierColors = {
