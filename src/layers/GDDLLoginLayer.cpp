@@ -221,22 +221,3 @@ void GDDLLoginLayer::show() {
 void GDDLLoginLayer::setSettingNode(LoginSettingNodeV3 *settingNode) {
     this->settingNode = settingNode;
 }
-
-// -2 = error, -1 = not found, >0 = uid
-int GDDLLoginLayer::getUserIDFromUserSearchJSON(matjson::Value jsonResponse, const std::string& requestedUsername) {
-    if (!jsonResponse.isArray()) {
-        return -2;
-    }
-    const auto resultsList = jsonResponse.asArray().unwrap();
-    int id = -1;
-    for (const auto& result : resultsList) {
-        if (!result.contains("ID") || !result["ID"].isNumber()) {
-            continue;
-        }
-        if (result["Name"].asString().unwrapOr("") == requestedUsername) {
-            id = result["ID"].asInt().unwrap();
-            break;
-        }
-    }
-    return id;
-}

@@ -251,8 +251,7 @@ void GDDLRatingSubmissionLayer::onSubmitClicked(CCObject* sender) {
                 submissionJson["secondPlayerID"] = nullptr;
                 makeSubmissionRequest();
             } else {
-                std::string requestURL = Values::getUserSearchEndpoint();
-                requestURL += "?name=" + requestedUsername + "&limit=25";
+                const std::string requestURL = Values::userSearchEndpoint + "?name=" + Utils::urlEncode(requestedUsername) + "&limit=25";
                 auto req = web::WebRequest();
                 Utils::addStandardHeaders(req);
                 userSearchListener.spawn(req.get(requestURL), getUserSearchListenerLambda());
@@ -418,11 +417,30 @@ std::function<void(web::WebResponse)> GDDLRatingSubmissionLayer::getSubmissionLi
     };
 }
 
+int GDDLRatingSubmissionLayer::getUserIDFromUserSearchJSON(const matjson::Value& jsonResponse, const std::string& requestedUsername) {
+    const matjson::Value& data = jsonResponse["data"];
+    if (!data.isArray()) {
+        return -2;
+    }
+    // TODO remove the v3 keys after the switch to API v4
+    const std::string idKey = Values::isApiV4() ? "id" : "ID";
+    const std::string nameKey = Values::isApiV4() ? "name" : "Name";
+    for (const auto& result : data.asArray().unwrap()) {
+        if (!result.contains(idKey) || !result[idKey].isNumber()) {
+            continue;
+        }
+        if (geode::utils::string::equalsIgnoreCase(result[nameKey].asString().unwrapOr(""), requestedUsername)) {
+            return static_cast<int>(result[idKey].asInt().unwrap());
+        }
+    }
+    return -1;
+}
+
 std::function<void(web::WebResponse)> GDDLRatingSubmissionLayer::getUserSearchListenerLambda() {
     return [this](web::WebResponse res) {
         const auto jsonResponse = res.json().unwrapOr(matjson::Value());
         if (res.code() == 200) {
-            const int id = GDDLLoginLayer::getUserIDFromUserSearchJSON(jsonResponse, requestedUsername);
+            const int id = getUserIDFromUserSearchJSON(jsonResponse, requestedUsername);
             if (id > -1) {
                 submissionJson["secondPlayerID"] = id;
                 log::info("GDDLRatingSubmissionLayer::userSearchListener: second player {} found with id {}", requestedUsername, id);

@@ -75,6 +75,7 @@ class GDDLRatingSubmissionLayer final : public FLAlertLayer {
     void updateTextfields();
     std::function<void(web::WebResponse)> getSubmissionListenerLambda();
     std::function<void(web::WebResponse)> getUserSearchListenerLambda();
+    static int getUserIDFromUserSearchJSON(const matjson::Value& jsonResponse, const std::string& requestedUsername);
     std::function<void(web::WebResponse)> getUserSubmissionCheckListenerLambda();
     bool isValidProof(const std::string& proofURL);
     std::string fillOutSubmissionJson();

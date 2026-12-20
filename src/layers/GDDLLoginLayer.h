@@ -35,7 +35,6 @@ public:
     void show() override;
 
     void setSettingNode(LoginSettingNodeV3* settingNode);
-    static int getUserIDFromUserSearchJSON(matjson::Value jsonResponse, const std::string& requestedUsername);
 };
 
 

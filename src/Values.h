@@ -29,9 +29,7 @@ public:
     const static inline std::string levelsEndpoint = std::string(apiBase) + "/levels";
     const static inline std::string submissionsEndpoint = std::string(apiBase) + "/submissions";
 
-    static std::string getUserSearchEndpoint() {
-        return apiBase + (isApiV4() ? "/user" : "/user/search");
-    }
+    const static inline std::string userSearchEndpoint = apiBase + "/user";
 
     static std::string getLevelsEndpoint(const int levelID) {
         return apiBase + "/levels/" + std::to_string(levelID);
