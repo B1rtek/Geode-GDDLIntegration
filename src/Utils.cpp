@@ -1,9 +1,7 @@
 #include "Utils.h"
 
 std::string Utils::floatToString(float number, int precision) {
-    std::stringstream stream;
-    stream << std::fixed << std::setprecision(precision) << number;
-    return stream.str();
+    return fmt::format("{:.{}f}", number, precision);
 }
 
 unsigned int Utils::getCurrentTimestamp() {
@@ -14,10 +12,6 @@ unsigned int Utils::getCurrentTimestamp() {
 bool Utils::fileExists(const std::string& name) {
     struct stat buffer{};
     return stat(name.c_str(), &buffer) == 0;
-}
-
-bool Utils::fileIsEmpty(std::ifstream& pFile) {
-    return pFile.peek() == std::ifstream::traits_type::eof();
 }
 
 void Utils::createTextInputNode(CCNode* parent, CCTextInputNode*& textfield, const std::string& font,

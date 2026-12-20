@@ -32,8 +32,6 @@ public:
     // I love stack overflow <3
     // https://stackoverflow.com/questions/12774207/fastest-way-to-check-if-a-file-exists-using-standard-c-c11-14-17-c
     static bool fileExists(const std::string &name);
-    // https://stackoverflow.com/questions/2390912/checking-for-an-empty-file-in-c
-    static bool fileIsEmpty(std::ifstream &pFile);
 
     template<typename T>
     static std::vector<T> copySetToVector(std::set<T> setToCopy);

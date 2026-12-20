@@ -70,10 +70,11 @@ class RangeInputControl : public SearchInputControl {
     }
 
     std::string formatTextfieldContent(T value) {
-        std::stringstream ss;
-        ss << std::fixed << std::setprecision(2);
-        ss << value;
-        return ss.str();
+        if constexpr (std::is_floating_point_v<T>) {
+            return fmt::format("{:.2f}", value);
+        } else {
+            return fmt::format("{}", value);
+        }
     }
 
     void setTextfieldContent(TextInput* textfield, T value) {
