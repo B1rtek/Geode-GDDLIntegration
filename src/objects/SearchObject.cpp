@@ -12,7 +12,7 @@ std::string SearchObject::createSearchParametersString() {
 }
 
 std::string SearchObject::createFullSearchQuery(const std::string& queryParameters) {
-    std::string request = searchEndpoint + "?page=" + std::to_string(apiPagesFetched) + "&limit=25" + queryParameters;
+    std::string request = Values::levelsEndpoint + "?page=" + std::to_string(apiPagesFetched) + "&limit=25" + queryParameters;
     log::info("Search request: {}", request);
     return request;
 }
@@ -42,7 +42,7 @@ void SearchObject::getSearchResultsForPage(const int pageNumber, GDDLLevelBrowse
         // fetch more (if search wasn't canceled)
         const std::string apiSearchQuery = createFullSearchQuery(lastSearchParameters);
         auto req = web::WebRequest();
-        req.header("User-Agent", Utils::getUserAgent());
+        Utils::addStandardHeaders(req);
         searchTaskHolder.spawn(req.get(apiSearchQuery), getSearchLambda(pageNumber, callingLayer, loadingCircleHaver));
     }
 }
@@ -61,11 +61,13 @@ Result<std::vector<int>> SearchObject::parseApiResponse(const std::string& respo
         return Err("Server returned invalid response");
     }
     totalApiResultsCount = std::max(totalApiResultsCount, static_cast<long long>(responseJson["total"].asInt().unwrap()));
-    for (auto level : responseJson["data"].asArray().unwrap()) {
-        if (!level.contains("id") || !level["id"].isNumber()) {
-            return Err("Server returned invalid response: missing `id` key in a level object");
+    // TODO remove after API v4
+    const std::string levelIdKey = Values::isApiV4() ? "levelId" : "id";
+    for (const auto& level : responseJson["data"].asArray().unwrap()) {
+        if (!level.contains(levelIdKey) || !level[levelIdKey].isNumber()) {
+            return Err("Server returned invalid response: missing `" + levelIdKey + "` key in a level object");
         }
-        const int levelID = level["id"].asInt().unwrap();
+        const int levelID = level[levelIdKey].asInt().unwrap();
         // levels with ID lower than that are official demons and therefore cannot be displayed
         if (levelID > 3) {
             listOfIds.push_back(levelID);
@@ -346,4 +348,21 @@ std::shared_ptr<BoolSearchSetting> SearchObject::getExcludeUnratedSetting() {
 
 std::shared_ptr<BoolSearchSetting> SearchObject::getExcludeUnratedEnjoymentSetting() {
     return this->excludeUnratedEnjoymentSetting;
+}
+
+std::shared_ptr<EnumSearchSetting> SearchObject::getModeSetting() {
+    return this->modeSetting;
+}
+
+std::shared_ptr<EnumSearchSetting> SearchObject::getUpdateSetting() {
+    return this->updateSetting;
+}
+std::shared_ptr<RangeSearchSetting<float>> SearchObject::getSecondsSetting() {
+    return this->secondsSetting;
+}
+std::shared_ptr<RangeSearchSetting<int>> SearchObject::getObjectsSetting() {
+    return this->objectsSetting;
+}
+std::shared_ptr<RangeSearchSetting<float>> SearchObject::getDensitiesSetting() {
+    return this->densitiesSetting;
 }

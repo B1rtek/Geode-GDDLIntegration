@@ -1,5 +1,15 @@
-# 1.3.6-beta.5
-- 2.2091 support (Windows/Linux and Android only for now)
+# 1.3.7
+- GDDL API v4 support
+  - Added support for new missing sorting options in search (density etc.)
+  - Added support for other missing search options (length in seconds etc.)
+  - Added private proof toggler to submissions
+  - Fixed a bug with 2p submissions not working
+  - The switch to the new API should be automatic, you shouldn't have to restart the game, but you need to update!!!
+- Completed level amounts in GDDL Split show up in gold if all levels in a tier have been completed (thanks coolcodin!)
+- Fixed (I hope) a crash on Android32 that occurred randomly while caching the ratings (thanks gdthgz!)
+
+# 1.3.6
+- 2.2091 support (for all platforms now)
 - Fixed non-clickable settings ([thanks CatsAreCoolXD!](https://github.com/B1rtek/Geode-GDDLIntegration/issues/119))
 
 # 1.3.5

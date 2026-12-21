@@ -1,8 +1,11 @@
 #include "RatingsManager.h"
 
+#include <ranges>
+#include <Geode/utils/file.hpp>
 #include <Geode/utils/web.hpp>
 #include <matjson.hpp>
 #include "Utils.h"
+#include "Values.h"
 
 using namespace geode::prelude;
 
@@ -28,31 +31,43 @@ GDDLRating RatingsManager::parseJson(const std::string& response) {
  * If the list is over a week old, don't load data from it
  */
 void RatingsManager::populateFromSave(bool forceLoad) {
+    // libc++ mismatch between the mod and the game (apparently) crash fix - swapped rdbuf() for readString
     if (!Utils::fileExists(cachedListPath)) {
+        log::debug("RatingsManager::populateFromSave: no cached list");
         return;
     }
-    std::ifstream f(cachedListPath);
-    if (Utils::fileIsEmpty(f)) {
+    const auto readResult = file::readString(cachedListPath);
+    if (readResult.isErr()) {
+        log::warn("RatingsManager::populateFromSave: failed to read the cached list: {}", readResult.unwrapErr());
         return;
     }
-    std::stringstream content;
-    content << f.rdbuf();
-    if (const auto maybeData = matjson::parse(content.str()); maybeData.isOk()) {
-        matjson::Value data = maybeData.unwrap();
-        cacheTimestamp = data["cached"].asInt().unwrapOr(0);
-        // ReSharper disable once CppTooWideScopeInitStatement
-        const unsigned int currentTimestamp = Utils::getCurrentTimestamp();
-        if (forceLoad || currentTimestamp - cacheTimestamp < 86400 * 7) { // list less than 7 days old, load it (or force load)
-            if (data.contains("list") && data["list"].isArray()) {
-                for (auto idRatingPair: data["list"].asArray().unwrap()) {
-                    const int id = idRatingPair["ID"].asInt().unwrapOr(-1);
-                    const int rating = idRatingPair["Rating"].asInt().unwrapOr(-1);
-                    ratingsCache[id] = rating;
-                }
-            }
-        }
+    const std::string &content = readResult.unwrap();
+    if (content.empty()) {
+        log::debug("RatingsManager::populateFromSave: cached list is empty");
+        return;
     }
-    // if not - do nothing, the user will be notified that stuff happened
+    const auto maybeData = matjson::parse(content);
+    if (maybeData.isErr()) {
+        log::warn("RatingsManager::populateFromSave: failed to parse the cached list: {}", maybeData.unwrapErr());
+        return;
+    }
+    const matjson::Value &data = maybeData.unwrap();
+    cacheTimestamp = data["cached"].asInt().unwrapOr(0);
+    const int64_t cacheAge = static_cast<int64_t>(Utils::getCurrentTimestamp()) - cacheTimestamp;
+    if (!forceLoad && (cacheAge < 0 || cacheAge >= 86400 * 7)) {
+        // list older than 7 days, don't load it - the user will be notified that stuff happened
+        log::debug("RatingsManager::populateFromSave: cached list is stale (age {}s)", cacheAge);
+        return;
+    }
+    if (!data.contains("list") || !data["list"].isArray()) {
+        log::warn("RatingsManager::populateFromSave: cached list has no \"list\" array");
+        return;
+    }
+    for (auto idRatingPair: data["list"].asArray().unwrap()) {
+        const int id = idRatingPair["ID"].asInt().unwrapOr(-1);
+        const int rating = idRatingPair["Rating"].asInt().unwrapOr(-1);
+        ratingsCache[id] = rating;
+    }
 }
 
 void RatingsManager::cacheList(bool onQuit) {
@@ -72,10 +87,10 @@ void RatingsManager::cacheList(bool onQuit) {
         idRatingPairs.push_back(element);
     }
     cachedList["list"] = idRatingPairs;
-    std::fstream settingsFile;
-    settingsFile.open(cachedListPath, std::ios::out);
-    settingsFile << cachedList.dump();
-    settingsFile.close();
+    // libc++ mismatch between the mod and the game (apparently) crash fix - writeStringSafe instead of fstream
+    if (const auto writeResult = file::writeStringSafe(cachedListPath, cachedList.dump()); writeResult.isErr()) {
+        log::warn("RatingsManager::cacheList: failed to save the list: {}", writeResult.unwrapErr());
+    }
 }
 
 // ReSharper disable once CppDFAConstantFunctionResult (it's not true!)
@@ -100,11 +115,6 @@ std::optional<GDDLRating> RatingsManager::getRating(const int id) {
     return demonMap[id];
 }
 
-std::string RatingsManager::getRequestUrl(const int id) {
-    std::string requestURL = "https://gdladder.com/api/levels/" + std::to_string(id);
-    return requestURL;
-}
-
 bool RatingsManager::addRatingFromResponse(const int id, const std::string &response) {
     if (response.empty())
         return false;
@@ -125,14 +135,19 @@ bool RatingsManager::addRatingFromResponse(const int id, const std::string &resp
 
 void RatingsManager::cacheRatings(const std::string &response) {
     std::map<int, int> newCache;
-    // epic csv parser by b1rtek v1.2 (now it doesn't crash the game!!) (i think)
-    std::stringstream ss;
+    // epic csv parser by b1rtek v1.3 (now it doesn't crash the game!!) (i think) (even on android32!)
     std::string value, line;
-    ss << response;
+    size_t lineStart = response.find('\n');
     // skip the headers
-    std::getline(ss, value);
+    lineStart = lineStart == std::string::npos ? response.size() : lineStart + 1;
     // get the data
-    while(std::getline(ss, line)) {
+    while (lineStart < response.size()) {
+        size_t lineEnd = response.find('\n', lineStart);
+        if (lineEnd == std::string::npos) {
+            lineEnd = response.size();
+        }
+        line = response.substr(lineStart, lineEnd - lineStart);
+        lineStart = lineEnd + 1;
         line += ',';
         int linePos = 0, currentQuoteCount = 0;
         std::vector<std::string> values;
@@ -184,6 +199,17 @@ std::map<int, int> RatingsManager::getTierStats() {
         }
     }
     return tierStats;
+}
+
+/**
+ * Counts all rated levels in each tier, based on the cached list
+ */
+std::map<int, int> RatingsManager::getTierTotals() {
+    std::map<int, int> tierTotals;
+    for (const auto &tier: ratingsCache | std::views::values) {
+        tierTotals[tier]++;
+    }
+    return tierTotals;
 }
 
 /**

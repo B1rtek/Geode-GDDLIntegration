@@ -14,15 +14,16 @@
 struct GDDLLevelBrowserLayer; // circular import oops
 
 class SearchObject {
-    const inline static std::string searchEndpoint = "https://gdladder.com/api/levels";
     static constexpr unsigned long long inGameResultsPageSize = 10;
     static constexpr unsigned long long apiResultsChunk = 25;
     // settings
     std::shared_ptr<EnumSearchSetting> sortSetting = std::make_shared<EnumSearchSetting>(
         "sort", std::vector<std::string>{
-            "ID", "Rating", "Name", "Enjoyment", "Enjoyment Count", "Rating Count", "Deviation", "Popularity", "Random"
+            "ID", "Rating", "Name", "Enjoyment", "Enjoyment Count", "Rating Count", "Deviation", "Popularity", "Random",
+            "Length", "Object Count", "Density"
         }, 0, 0, std::vector<std::string>{
-            "ID", "rating", "name", "enjoyment", "enjoymentCount", "ratingCount", "deviation", "popularity", "random"
+            "ID", "rating", "name", "enjoyment", "enjoymentCount", "ratingCount", "deviation", "popularity", "random",
+            "seconds", "objectCount", "density"
         });
     std::shared_ptr<EnumSearchSetting> sortDirectionSetting = std::make_shared<EnumSearchSetting>(
         "sortDirection", std::vector<std::string>{
@@ -46,15 +47,17 @@ class SearchObject {
     std::shared_ptr<EnumSearchSetting> difficultySetting = std::make_shared<EnumSearchSetting>(
         "difficulty", std::vector<std::string>{
             "Easy Demon", "Medium Demon", "Hard Demon", "Insane Demon", "Extreme Demon", "Any"
-        }, 5, 1, std::vector<std::string>{
-            "Easy", "Medium", "Hard", "Insane", "Extreme", "Any"
-        });
+        }, 5, 1, Values::isApiV4() // TODO keep only the v4 values after the switch to API v4
+            ? std::vector<std::string>{"easy", "medium", "hard", "insane", "extreme", "any"}
+            : std::vector<std::string>{"Easy", "Medium", "Hard", "Insane", "Extreme", "Any"});
     std::shared_ptr<RangeSearchSetting<int>> idsRangeSetting = std::make_shared<RangeSearchSetting<int>>(
         "idsRange", 0, 2000000000, "minID", "maxID", std::vector{0, 0});
     std::shared_ptr<EnumSearchSetting> lengthSetting = std::make_shared<EnumSearchSetting>(
         "length", std::vector<std::string>{
             "Any", "Tiny", "Short", "Medium", "Long", "XL", "Platformer"
-        });
+        }, 0, 0, Values::isApiV4() // TODO keep only the v4 values after the switch to API v4
+            ? std::vector<std::string>{"any", "tiny", "short", "medium", "long", "xl", "platformer"}
+            : std::vector<std::string>{});
     std::shared_ptr<EnumSearchSetting> twoPlayerSetting = std::make_shared<EnumSearchSetting>(
         "twoPlayer", std::vector<std::string>{
             "Any", "Not 2P mode", "Only 2P mode"
@@ -71,19 +74,40 @@ class SearchObject {
     std::shared_ptr<BoolSearchSetting> excludeRatedEnjoymentSetting = std::make_shared<BoolSearchSetting>("excludeRatedEnjoyment", false);
     std::shared_ptr<BoolSearchSetting> excludeUnratedSetting = std::make_shared<BoolSearchSetting>("excludeUnrated", false);
     std::shared_ptr<BoolSearchSetting> excludeUnratedEnjoymentSetting = std::make_shared<BoolSearchSetting>("excludeUnratedEnjoyment", false);
+    // V4
+    // mode = solo is default because otherwise we get both the 1p and 2p rated versions of the same level in results, leaving it only here for now, won't make it into actual search
+    std::shared_ptr<EnumSearchSetting> modeSetting = std::make_shared<EnumSearchSetting>(
+        "mode", std::vector<std::string>{
+            "Solo", "Two player", "Any"
+        }, 0, 0, std::vector<std::string>{
+            "solo", "two_player", "any"
+        });
+    std::shared_ptr<EnumSearchSetting> updateSetting = std::make_shared<EnumSearchSetting>(
+        "update", std::vector<std::string>{
+            "Any", "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2"
+        }, 0, 0, std::vector<std::string>{
+            "any", "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2"
+        });
+    std::shared_ptr<RangeSearchSetting<float>> secondsSetting = std::make_shared<RangeSearchSetting<float>>(
+        "seconds", 0.0f, 100000.0f, "minSeconds", "maxSeconds", std::vector{0.0f, 0.0f});
+    std::shared_ptr<RangeSearchSetting<int>> objectsSetting = std::make_shared<RangeSearchSetting<int>>(
+        "objects", 0, 1000000000, "minObjects", "maxObjects", std::vector{0, 0});
+    std::shared_ptr<RangeSearchSetting<float>> densitiesSetting = std::make_shared<RangeSearchSetting<float>>(
+        "densities", 0.0f, 100000.0f, "minDensity", "maxDensity", std::vector{0.0f, 0.0f});
     std::vector<std::shared_ptr<ISetting>> settings = {
         sortSetting, sortDirectionSetting, levelNameSetting, creatorNameSetting, songNameSetting,
         ratingsSetting, enjoymentsSetting, enjoymentsCountSetting, deviationsSetting, ratingsCountSetting,
         difficultySetting, idsRangeSetting, lengthSetting, twoPlayerSetting, isInPackSetting, topSkillsetSetting,
         hasSkillsetSetting, completedSetting, uncompletedSetting, excludeRatedSetting,
-        excludeRatedEnjoymentSetting, excludeUnratedSetting, excludeUnratedEnjoymentSetting
+        excludeRatedEnjoymentSetting, excludeUnratedSetting, excludeUnratedEnjoymentSetting, modeSetting, updateSetting,
+        secondsSetting, objectsSetting, densitiesSetting
     };
     std::vector<std::shared_ptr<ISetting>> searchableSettings = {
         sortSetting, sortDirectionSetting, levelNameSetting, creatorNameSetting, songNameSetting,
         ratingsSetting, enjoymentsSetting, enjoymentsCountSetting, deviationsSetting, ratingsCountSetting,
         difficultySetting, idsRangeSetting, lengthSetting, twoPlayerSetting, isInPackSetting, topSkillsetSetting,
         hasSkillsetSetting, excludeRatedSetting, excludeRatedEnjoymentSetting, excludeUnratedSetting,
-        excludeUnratedEnjoymentSetting
+        excludeUnratedEnjoymentSetting, modeSetting, updateSetting, secondsSetting, objectsSetting, densitiesSetting
     };
     // current search specific things
     int apiPagesFetched = 0;
@@ -149,6 +173,11 @@ public:
     std::shared_ptr<BoolSearchSetting> getExcludeRatedEnjoymentSetting();
     std::shared_ptr<BoolSearchSetting> getExcludeUnratedSetting();
     std::shared_ptr<BoolSearchSetting> getExcludeUnratedEnjoymentSetting();
+    std::shared_ptr<EnumSearchSetting> getModeSetting();
+    std::shared_ptr<EnumSearchSetting> getUpdateSetting();
+    std::shared_ptr<RangeSearchSetting<float>> getSecondsSetting();
+    std::shared_ptr<RangeSearchSetting<int>> getObjectsSetting();
+    std::shared_ptr<RangeSearchSetting<float>> getDensitiesSetting();
 };
 
 

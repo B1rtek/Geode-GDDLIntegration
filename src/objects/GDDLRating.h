@@ -5,7 +5,7 @@
 
 class GDDLRating {
 public:
-    explicit GDDLRating(matjson::Value levelData);
+    explicit GDDLRating(const matjson::Value& levelData);
 
     GDDLRating() = default;
 

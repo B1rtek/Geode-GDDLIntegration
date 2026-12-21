@@ -3,6 +3,7 @@
 #include <Geode/utils/web.hpp>
 
 #include "RatingsManager.h"
+#include "Values.h"
 #include "Utils.h"
 
 bool GDDLLevelInfoPopup::init()
@@ -40,8 +41,8 @@ bool GDDLLevelInfoPopup::init()
     if (!gddlRating) {
         // make a request to get it
         auto req = web::WebRequest();
-        req.header("User-Agent", Utils::getUserAgent());
-        ratingListener.spawn(req.get(RatingsManager::getRequestUrl(this->levelID)), this->getSearchListenerLambda());
+        Utils::addStandardHeaders(req);
+        ratingListener.spawn(req.get(Values::getLevelsEndpoint(this->levelID)), this->getSearchListenerLambda());
     }
 
     // open in browser button

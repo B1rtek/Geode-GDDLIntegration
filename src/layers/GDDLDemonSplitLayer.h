@@ -23,7 +23,7 @@ class GDDLDemonSplitLayer final : public FLAlertLayer, public ILoadingCircleHave
     void onTierSearch(cocos2d::CCObject* sender);
     void onEnter() override;
 
-    CCNode* createTierNode(int tier, int count);
+    CCNode* createTierNode(int tier, int count, bool allBeaten);
 public:
     bool wasClosed = false;
 
